@@ -52,6 +52,17 @@ jobs:
           npm install
           npx cap add android
 
+      - name: Generate app icons (if icon files exist)
+        run: |
+          if [ -f icon-only.png ] && [ -f icon-foreground.png ] && [ -f icon-background.png ]; then
+            mkdir -p assets
+            cp icon-only.png icon-foreground.png icon-background.png assets/
+            npm install --save-dev @capacitor/assets
+            npx capacitor-assets generate --android
+          else
+            echo "No icon files found, using default icon"
+          fi
+
       - name: Add location permissions
         run: |
           sed -i '/<application/i \    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />' android/app/src/main/AndroidManifest.xml
