@@ -45,6 +45,11 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .fab:active{transform:scale(.95)}
 .side{position:fixed;inset-inline-end:12px;top:calc(env(safe-area-inset-top) + 74px);display:flex;flex-direction:column;gap:10px;z-index:5}
 .fab.gps{background:var(--g2);color:#fff}
+.fab.cmp{display:flex;flex-direction:column;gap:1px}
+.fab.cmp b{font:800 10px var(--f);color:var(--ink);direction:ltr}
+#needle{width:26px;height:26px;fill:currentColor;stroke:none;transition:transform .12s linear}
+.dir{background:transparent;border:0}
+.dirw{width:70px;height:70px;border-radius:50%;background:conic-gradient(from -32deg at 50% 50%,rgba(26,115,232,.55) 0deg,rgba(26,115,232,0) 64deg,transparent 64deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.2) 70%,transparent 72%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.2) 70%,transparent 72%)}
 .pill{position:fixed;inset-inline-start:12px;top:calc(env(safe-area-inset-top) + 74px);z-index:5;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:999px;padding:8px 14px;font-size:13px;font-weight:700;box-shadow:var(--shadow);max-width:calc(100vw - 100px)}
 .pill i{width:10px;height:10px;border-radius:50%;background:#9aa8a0;flex:none}
 .pill.ok i{background:var(--g3)} .pill.mid i{background:var(--warn)} .pill.bad i{background:var(--bad)}
@@ -107,7 +112,24 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .item button{background:var(--soft);color:var(--g1);border-radius:10px;padding:8px 12px;font:600 13px var(--f)}
 .item button.del{color:var(--bad);background:#fdecea}
 .empty{text-align:center;color:var(--mute);padding:20px 0}
-.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(env(safe-area-inset-bottom) + 330px);background:rgba(15,40,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+.pill{cursor:pointer}
+.modeRow{display:flex;justify-content:center;margin:0 0 8px}
+.seg.m{margin:0}
+.seg.m button{padding:7px 22px}
+.item{flex-wrap:wrap}
+.item .btns{display:flex;gap:6px;width:100%;flex-wrap:wrap}
+.item .btns button{flex:1;min-width:60px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:14px;background:var(--soft);color:var(--ink);font:700 15px var(--f);margin-bottom:8px;text-align:right}
+.mi svg{color:var(--g2);flex:none}
+.mi small{display:block;color:var(--mute);font:500 12px var(--f);margin-top:2px}
+.chk{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.chk span{flex:1}
+.stp{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.stp i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 14px var(--f);font-style:normal}
+.stp i.y{background:var(--g2)} .stp i.n{background:var(--bad)} .stp i.w{background:var(--warn)}
+.stp small{display:block;color:var(--mute);font-size:12px;margin-top:2px;line-height:1.6}
+select.field{appearance:auto;background:#fff}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(env(safe-area-inset-bottom) + 420px);background:rgba(15,40,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
 </head>
@@ -128,16 +150,19 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="side">
   <button class="fab gps" id="btnLocate" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
   <button class="fab" id="btnType" aria-label="نوع الخريطة"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="fab cmp" id="btnCompass" aria-label="البوصلة"><svg id="needle" viewBox="0 0 24 24"><path d="M12 1.5l4.5 10.5h-9z" style="fill:#d93025"/><path d="M12 22.5l-4.5-10.5h9z" style="fill:#9aa8a0"/><circle cx="12" cy="12" r="1.8" style="fill:#14231b"/></svg><b id="hdg">--</b></button>
+  <button class="fab" id="btnMore" aria-label="المزيد"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
 </div>
 
 <div class="sheet" id="sheet">
   <div class="grab" id="grab"></div>
+  <div class="modeRow"><div class="seg m" id="modeSeg"><button data-m="area">مساحة</button><button data-m="dist">مسافة</button></div></div>
   <div class="hero">
     <div>
       <div class="lbl" id="lbl">المساحة</div>
       <div><span class="val" id="val">0</span><span class="unit" id="unitName">دونم</span></div>
     </div>
-    <div class="meta">المحيط: <b id="perim">0 م</b><br>النقاط: <b id="pts">0</b></div>
+    <div class="meta" id="meta"></div>
   </div>
   <div class="chips" id="chips"></div>
   <div class="all" id="all"></div>
@@ -180,6 +205,68 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   </div>
 </div>
 
+<!-- More -->
+<div class="ov" id="moreOv">
+  <div class="card">
+    <h2>المزيد</h2>
+    <button class="mi" data-go="export"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 15v5h14v-5"/></svg><div>تصدير ومشاركة القياس الحالي<small>GPX · KML · GeoJSON · CSV · نص</small></div></button>
+    <button class="mi" data-go="saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg><div>القياسات المحفوظة<small>فتح، إعادة تسمية، تصدير، حذف</small></div></button>
+    <button class="mi" data-go="info"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><div>إحداثياتي ومعلومات GPS<small>خط العرض والطول، الارتفاع، السرعة، الدقة</small></div></button>
+    <button class="mi" data-go="setup"><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><div>فحص جاهزية GPS<small>الصلاحيات والإشارة والبوصلة</small></div></button>
+    <button class="mi" data-go="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><div>الإعدادات<small>دقة GPS، الشاشة، التنبيهات</small></div></button>
+    <button class="ghost" data-close="moreOv">إغلاق</button>
+  </div>
+</div>
+
+<!-- Export -->
+<div class="ov" id="exportOv">
+  <div class="card">
+    <h2>تصدير ومشاركة</h2>
+    <p id="expInfo"></p>
+    <button class="mi" data-exp="gpx"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/></svg><div>GPX<small>للأجهزة وتطبيقات GPS</small></div></button>
+    <button class="mi" data-exp="kml"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/></svg><div>KML<small>Google Earth</small></div></button>
+    <button class="mi" data-exp="geojson"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/></svg><div>GeoJSON<small>QGIS وأنظمة GIS</small></div></button>
+    <button class="mi" data-exp="csv"><svg viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5z"/></svg><div>CSV<small>جدول بالنقاط (Excel)</small></div></button>
+    <button class="mi" data-exp="txt"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10"/></svg><div>ملخص نصي<small>المساحة بكل الوحدات للمشاركة</small></div></button>
+    <button class="ghost" data-close="exportOv">إغلاق</button>
+  </div>
+</div>
+
+<!-- Info -->
+<div class="ov" id="infoOv">
+  <div class="card">
+    <h2>إحداثياتي ومعلومات GPS</h2>
+    <div class="all open" id="infoBody"></div>
+    <button class="big" id="infoCopy" style="margin-top:14px">نسخ الإحداثيات</button>
+    <button class="ghost" id="infoOpen">فتح في تطبيق الخرائط</button>
+    <button class="ghost" data-close="infoOv">إغلاق</button>
+  </div>
+</div>
+
+<!-- Setup check -->
+<div class="ov" id="setupOv">
+  <div class="card">
+    <h2>فحص جاهزية GPS</h2>
+    <div id="setupBody"></div>
+    <button class="big" id="setupRe" style="margin-top:14px">إعادة الفحص</button>
+    <button class="ghost" data-close="setupOv">إغلاق</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="ov" id="settingsOv">
+  <div class="card">
+    <h2>الإعدادات</h2>
+    <p style="margin-bottom:6px">أقصى خطأ GPS مقبول لتسجيل النقطة</p>
+    <select class="field" id="setAcc"><option value="10">±10 م (دقيق جداً)</option><option value="20">±20 م</option><option value="30">±30 م (افتراضي)</option><option value="50">±50 م</option><option value="100">±100 م</option></select>
+    <label class="chk"><span>إبقاء الشاشة مضاءة أثناء القياس</span><span class="sw" style="flex:none"><input type="checkbox" id="setKeep"><span class="knob"></span></span></label>
+    <label class="chk"><span>إظهار أطوال الأضلاع على الرسم</span><span class="sw" style="flex:none"><input type="checkbox" id="setLabels"><span class="knob"></span></span></label>
+    <label class="chk"><span>اهتزاز عند إغلاق الشكل</span><span class="sw" style="flex:none"><input type="checkbox" id="setVib"><span class="knob"></span></span></label>
+    <button class="ghost" id="setClear" style="color:var(--bad)">حذف كل القياسات المحفوظة</button>
+    <button class="ghost" data-close="settingsOv">إغلاق</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="leaflet/leaflet.js"></script>
@@ -197,10 +284,21 @@ const UNITS=[
 ];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const DUNITS=[
+  {id:'m',name:'متر',f:1},
+  {id:'km',name:'كيلومتر',f:1000},
+  {id:'ft',name:'قدم',f:0.3048},
+  {id:'yd',name:'ياردة',f:0.9144},
+  {id:'mi',name:'ميل',f:1609.344}
+];
+const S=Object.assign({maxAcc:30,keep:true,labels:true,vib:true},store.get('lm_set',{}));
+let mode=store.get('lm_mode','area'), distId=store.get('lm_du','auto'), accs=[], currentLen=0, exportData=null;
 let unitId=store.get('lm_unit','dunam'), interval=store.get('lm_int',5), autoOn=store.get('lm_auto',true);
-let pts=[], markers=[], currentArea=0, meDot=null, meAcc=null, watchId=null, lastFix=null;
+let heading=null, pts=[], markers=[], currentArea=0, meDot=null, meAcc=null, meDir=null, watchId=null, lastFix=null;
 let recording=false, paused=false, firstFixDone=false, wl=null;
-const MAX_ACC=30, MAX_MARKERS=80;
+const MAX_MARKERS=80;
+function pickArea(m2){return unitId!=="auto"?UNITS.find(x=>x.id===unitId):UNITS.find(x=>x.id===(m2<1000?"m2":m2<1e6?"dunam":"km2"))}
+function pickDist(m){return distId!=="auto"?DUNITS.find(x=>x.id===distId):DUNITS.find(x=>x.id===(m<1000?"m":"km"))}
 
 function toast(t,ms=2600){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),ms)}
 function fmt(v){const d=v>=1000?0:v>=10?2:v>=1?3:4;return v.toLocaleString('en-US',{maximumFractionDigits:d})}
@@ -247,7 +345,7 @@ const layers=[
   {name:'تضاريس',layer:new CachedTile('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:17})},
   {name:'صفحة المسار (بيضاء، بدون إنترنت)',layer:null}
 ];
-let mtIdx=3;
+let mtIdx=+store.get('lm_view',3);if(!(mtIdx>=0&&mtIdx<4))mtIdx=3;
 function applyLayer(){
   layers.forEach(l=>{if(l.layer&&map.hasLayer(l.layer))map.removeLayer(l.layer)});
   if(layers[mtIdx].layer)layers[mtIdx].layer.addTo(map);
@@ -256,7 +354,7 @@ function applyLayer(){
   if(!pm)setTimeout(()=>map.invalidateSize(),60);
 }
 applyLayer();
-$('btnType').onclick=()=>{mtIdx=(mtIdx+1)%layers.length;applyLayer();drawPath();toast(layers[mtIdx].name)};
+$('btnType').onclick=()=>{mtIdx=(mtIdx+1)%layers.length;applyLayer();store.set('lm_view',mtIdx);drawPath();toast(layers[mtIdx].name)};
 window.addEventListener('offline',()=>toast('لا يوجد إنترنت — تظهر الخرائط التي شاهدتها سابقاً، أو استخدم «بدون خريطة»',4500));
 
 const poly=L.polygon([],{color:'#2ecc71',weight:3,fillColor:'#2ecc71',fillOpacity:.28,interactive:false}).addTo(map);
@@ -269,16 +367,25 @@ const closeRing=L.circle([0,0],{radius:5,color:'#ffd54a',weight:2,dashArray:'4 6
 let live=null, closed=false;
 function closeR(){return Math.max(3,interval*1.5)}
 function drawLive(arr){
+  if(mode==='dist'){
+    trailCase.setLatLngs(arr);trail.setLatLngs(arr);closeLine.setLatLngs([]);poly.setLatLngs([]);
+    if(pts.length){startDot.setLatLng(pts[0]);if(!map.hasLayer(startDot))startDot.addTo(map)}
+    else if(map.hasLayer(startDot))map.removeLayer(startDot);
+    if(map.hasLayer(closeRing))map.removeLayer(closeRing);
+    return;
+  }
   if(recording&&pts.length>0){
     trailCase.setLatLngs(arr);trail.setLatLngs(arr);
     closeLine.setLatLngs(live?[live,pts[0]]:[]);
     poly.setStyle({stroke:false,fillOpacity:.25});poly.setLatLngs(arr);
     startDot.setLatLng(pts[0]);closeRing.setLatLng(pts[0]).setRadius(closeR());
-    if(!map.hasLayer(startDot)){closeRing.addTo(map);startDot.addTo(map)}
+    if(!map.hasLayer(closeRing))closeRing.addTo(map);
+    if(!map.hasLayer(startDot))startDot.addTo(map);
   }else{
     trailCase.setLatLngs([]);trail.setLatLngs([]);closeLine.setLatLngs([]);
     poly.setStyle({stroke:true,weight:3,fillOpacity:.28});poly.setLatLngs(pts);
-    if(map.hasLayer(startDot)){map.removeLayer(startDot);map.removeLayer(closeRing)}
+    if(map.hasLayer(startDot))map.removeLayer(startDot);
+    if(map.hasLayer(closeRing))map.removeLayer(closeRing);
   }
 }
 const vtxIcon=L.divIcon({className:'vtx',html:'<i></i>',iconSize:[30,30],iconAnchor:[15,15]});
@@ -289,23 +396,46 @@ function geoArea(p){
   return Math.abs(a*R*R/2);
 }
 
+/* area uncertainty from independent vertex errors: each vertex moves the boundary by ~sigma, changing the area by sigma*(adjacent side average) */
+function areaErr(a,sg){
+  const n=a.length;let v=0;
+  for(let i=0;i<n;i++){const w=(a[i].distanceTo(a[(i+n-1)%n])+a[i].distanceTo(a[(i+1)%n]))/2;v+=w*w}
+  return sg*Math.sqrt(v);
+}
 function refresh(){
   const arr=(recording&&live)?pts.concat([live]):pts;
   drawLive(arr);
-  const n=arr.length;let area=0,per=0;
-  if(n>=3)area=geoArea(arr);
-  for(let i=0;i<n-1;i++)per+=arr[i].distanceTo(arr[i+1]);
-  if(n>=3)per+=arr[n-1].distanceTo(arr[0]);
-  currentArea=area;
-  $('lbl').textContent=recording?'المساحة المتوقعة':'المساحة';
-  const u=UNITS.find(x=>x.id===unitId);
-  $('val').textContent=fmt(area/u.f);
-  $('unitName').textContent=u.name;
-  $('perim').textContent=fmtLen(per);
-  $('pts').textContent=n;
-  $('all').innerHTML=UNITS.map(x=>`<div class="row"><span>${x.name}</span><span>${fmt(area/x.f)}</span></div>`).join('');
+  const n=arr.length;let len=0,area=0;
+  for(let i=0;i<n-1;i++)len+=arr[i].distanceTo(arr[i+1]);
+  const per=len+(n>=3?arr[n-1].distanceTo(arr[0]):0);
+  if(mode==='area'&&n>=3)area=geoArea(arr);
+  currentArea=area;currentLen=len;
+  const va=accs.filter(a=>a>0),avg=va.length?va.reduce((a,b)=>a+b,0)/va.length:0;
+  let meta;
+  if(mode==='area'){
+    const u=pickArea(area);
+    $('lbl').textContent=recording?'المساحة المتوقعة':'المساحة';
+    $('val').textContent=fmt(area/u.f);$('unitName').textContent=u.name;
+    $('all').innerHTML=UNITS.map(x=>`<div class="row"><span>${x.name}</span><span>${fmt(area/x.f)}</span></div>`).join('');
+    meta='المحيط: <b>'+fmtLen(per)+'</b><br>المسار: <b>'+fmtLen(len)+'</b><br>';
+    if(n>=3&&avg>0)meta+='الخطأ المتوقع: <b>±'+fmt(areaErr(arr,avg)/u.f)+' '+u.name+'</b><br>';
+    meta+='النقاط: <b>'+n+'</b>';
+  }else{
+    const u=pickDist(len);
+    $('lbl').textContent=recording?'المسافة المقطوعة':'المسافة';
+    $('val').textContent=fmt(len/u.f);$('unitName').textContent=u.name;
+    $('all').innerHTML=DUNITS.map(x=>`<div class="row"><span>${x.name}</span><span>${fmt(len/x.f)}</span></div>`).join('');
+    meta='في خط مستقيم: <b>'+fmtLen(n>=2?arr[0].distanceTo(arr[n-1]):0)+'</b><br>';
+    if(avg>0)meta+='دقة GPS: <b>±'+fmt(avg)+' م</b><br>';
+    meta+='النقاط: <b>'+n+'</b>';
+  }
+  $('meta').innerHTML=meta;
   let h;
-  if(recording){
+  if(mode==='dist'){
+    if(recording)h=autoOn?'امشِ على المسار… تُحسب المسافة المقطوعة تلقائياً':'اضغط «نقطة هنا» عند كل نقطة على المسار';
+    else if(n<2)h='اضغط «ابدأ القياس بالمشي» لقياس مسافة، أو اضغط على الخريطة لتحديد النقاط.';
+    else h='اسحب أي نقطة لتعديل المسار.';
+  }else if(recording){
     const ds=(live&&pts.length)?' · تبعد عن البداية '+fmtLen(live.distanceTo(pts[0])):'';
     h=autoOn?'امشِ على الحدود ثم عُد إلى نقطة البداية (الدائرة الخضراء) لإغلاق الشكل'+ds:'اضغط «نقطة هنا» عند كل زاوية'+ds;
   }
@@ -326,24 +456,30 @@ function syncMarkers(){
   markers.forEach(m=>m.remove());markers=[];
   if(!recording&&pts.length<=MAX_MARKERS)markers=pts.map(mkMarker);
 }
-function addPt(ll){
-  ll=L.latLng(ll);pts.push(ll);
+function addPt(ll,acc){
+  ll=L.latLng(ll);pts.push(ll);accs.push(acc||0);
   if(recording||pts.length>MAX_MARKERS){if(markers.length)syncMarkers()}
   else markers.push(mkMarker(ll));
   refresh();
 }
 function popPt(){
   if(!pts.length)return;
-  pts.pop();
+  pts.pop();accs.pop();
   if(markers.length===pts.length+1)markers.pop().remove();
   refresh();
 }
-function setPts(arr){pts=arr.map(c=>L.latLng(c.lat,c.lng));syncMarkers();refresh()}
+function setPts(arr){pts=arr.map(c=>L.latLng(c.lat,c.lng));accs=arr.map(c=>c.acc||0);syncMarkers();refresh()}
 map.on('click',e=>addPt(e.latlng));
 
 /* ---------- units ---------- */
-function renderChips(){$('chips').innerHTML=UNITS.map(u=>`<button class="chip ${u.id===unitId?'on':''}" data-u="${u.id}">${u.name}</button>`).join('')}
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;unitId=b.dataset.u;store.set('lm_unit',unitId);renderChips();refresh()};
+function chipList(){return [{id:'auto',name:'تلقائي'}].concat(mode==='area'?UNITS:DUNITS)}
+function renderChips(){const cur=mode==='area'?unitId:distId;$('chips').innerHTML=chipList().map(u=>`<button class="chip ${u.id===cur?'on':''}" data-u="${u.id}">${u.name}</button>`).join('')}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;
+  if(mode==='area'){unitId=b.dataset.u;store.set('lm_unit',unitId)}else{distId=b.dataset.u;store.set('lm_du',distId)}
+  renderChips();refresh()};
+function renderModeSeg(){document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode))}
+$('modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;
+  mode=b.dataset.m;store.set('lm_mode',mode);closed=false;renderModeSeg();renderChips();setRecUI()};
 $('grab').onclick=()=>$('all').classList.toggle('open');
 
 /* ---------- auto settings ---------- */
@@ -357,26 +493,28 @@ function setGps(cls,txt){const p=$('pill');p.className='pill '+cls;$('pillTxt').
 function setAcc(acc){
   const a=Math.round(acc);
   if(acc<=10)setGps('ok','GPS ممتاز · ±'+a+' م');
-  else if(acc<=MAX_ACC)setGps('mid','GPS جيد · ±'+a+' م');
+  else if(acc<=S.maxAcc)setGps('mid','GPS جيد · ±'+a+' م');
   else setGps('bad','إشارة ضعيفة · ±'+a+' م');
 }
 function showMe(p){
   const ll=L.latLng(p.coords.latitude,p.coords.longitude);
   if(!meDot){
     meAcc=L.circle(ll,{radius:p.coords.accuracy,stroke:false,fillColor:'#1a73e8',fillOpacity:.14,interactive:false}).addTo(map);
+    meDir=L.marker(ll,{icon:L.divIcon({className:'dir',html:'<div class="dirw"></div>',iconSize:[70,70],iconAnchor:[35,35]}),interactive:false,keyboard:false,zIndexOffset:-100}).addTo(map);
     meDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
-  }else{meDot.setLatLng(ll);meAcc.setLatLng(ll);meAcc.setRadius(p.coords.accuracy)}
+    rotMe();
+  }else{meDot.setLatLng(ll);meDir.setLatLng(ll);meAcc.setLatLng(ll);meAcc.setRadius(p.coords.accuracy)}
   drawPath();
 }
 function autoPoint(ll,acc){
-  if(acc>MAX_ACC)return;
-  if(!pts.length||pts[pts.length-1].distanceTo(ll)>=Math.max(interval,acc*0.6))addPt(ll);
+  if(acc>S.maxAcc)return;
+  if(!pts.length||pts[pts.length-1].distanceTo(ll)>=Math.max(interval,acc*0.6))addPt(ll,acc);
 }
 function onFix(p){
   lastFix=p;showMe(p);
   const acc=p.coords.accuracy, ll=L.latLng(p.coords.latitude,p.coords.longitude);
   setAcc(acc);
-  if(!firstFixDone){firstFixDone=true;if(!pts.length)map.setView(ll,Math.max(map.getZoom(),18))}
+  if(!firstFixDone){firstFixDone=true;if(!pts.length)map.setView(ll,19)}
   if(recording){
     live=ll;
     if(autoOn)autoPoint(ll,acc);
@@ -386,15 +524,14 @@ function onFix(p){
   }
 }
 function tryClose(ll,acc){
-  if(!autoOn||acc>MAX_ACC||pts.length<3)return false;
+  if(mode!=='area'||!autoOn||acc>S.maxAcc||pts.length<3)return false;
   const R=closeR();
   if(ll.distanceTo(pts[0])>R)return false;
   let walked=0;for(let i=0;i<pts.length-1;i++)walked+=pts[i].distanceTo(pts[i+1]);
   if(walked<R*4)return false;
   recording=false;paused=false;closed=true;live=null;unlock();syncMarkers();setRecUI();
-  const u=UNITS.find(x=>x.id===unitId);
-  toast('✔ أُغلقت الدائرة · '+$('val').textContent+' '+u.name,6000);
-  try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  toast('✔ أُغلقت الدائرة · '+$('val').textContent+' '+$('unitName').textContent,6000);
+  try{if(S.vib&&navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
   return true;
 }
 function onErr(e){
@@ -409,18 +546,18 @@ function ensureWatch(){
 }
 function resetWatch(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}ensureWatch()}
 $('btnLocate').onclick=()=>{
-  if(lastFix){map.setView([lastFix.coords.latitude,lastFix.coords.longitude],Math.max(map.getZoom(),18))}
+  if(lastFix){map.setView([lastFix.coords.latitude,lastFix.coords.longitude],Math.max(map.getZoom(),19))}
   else{resetWatch();toast('جارِ تحديد موقعك…')}
 };
 $('btnGpsPoint').onclick=()=>{
   if(!ensureWatch())return;
   if(lastFix&&Date.now()-lastFix.timestamp<5000){
-    addPt([lastFix.coords.latitude,lastFix.coords.longitude]);
+    addPt([lastFix.coords.latitude,lastFix.coords.longitude],lastFix.coords.accuracy);
     toast('تمت إضافة النقطة · الدقة ±'+Math.round(lastFix.coords.accuracy)+' م');return;
   }
   toast('جارِ تحديد موقعك بدقة…',1500);
   navigator.geolocation.getCurrentPosition(p=>{
-    onFix(p);addPt([p.coords.latitude,p.coords.longitude]);
+    onFix(p);addPt([p.coords.latitude,p.coords.longitude],p.coords.accuracy);
     toast('تمت إضافة النقطة · الدقة ±'+Math.round(p.coords.accuracy)+' م');
   },onErr,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
@@ -428,7 +565,7 @@ $('btnGpsPoint').onclick=()=>{
 /* ---------- walking record: start / pause ---------- */
 const PLAY='<path d="M7 4l13 8-13 8z" style="fill:currentColor"/>';
 const PAUSE='<rect x="6" y="4" width="4.5" height="16" rx="1" style="fill:currentColor"/><rect x="13.5" y="4" width="4.5" height="16" rx="1" style="fill:currentColor"/>';
-async function lock(){try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+async function lock(){try{if(S.keep&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 function unlock(){try{if(wl)wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(recording&&document.visibilityState==='visible')lock()});
 function setRecUI(){
@@ -440,8 +577,9 @@ function setRecUI(){
 function startRec(){
   if(!navigator.geolocation)return toast('الجهاز لا يدعم GPS');
   if(!lastFix)resetWatch();else ensureWatch();
-  if(closed){closed=false;pts=[]}
+  if(closed){closed=false;pts=[];accs=[]}
   live=null;recording=true;paused=false;syncMarkers();lock();setRecUI();
+  if(lastFix&&mtIdx!==3&&!pts.length)map.setView([lastFix.coords.latitude,lastFix.coords.longitude],Math.max(map.getZoom(),19));
   if(autoOn&&lastFix&&Date.now()-lastFix.timestamp<10000)autoPoint(L.latLng(lastFix.coords.latitude,lastFix.coords.longitude),lastFix.coords.accuracy);
   toast(autoOn?'ابدأ بالمشي… تُسجَّل النقاط تلقائياً':'اضغط «نقطة هنا» عند كل زاوية',3200);
 }
@@ -468,33 +606,38 @@ $('searchForm').onsubmit=async e=>{
 function openOv(id){$(id).classList.add('open')}
 function closeOv(id){$(id).classList.remove('open')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOv(b.dataset.close));
+function needPts(){return mode==='dist'?2:3}
 $('btnSave').onclick=()=>{
   if(recording)stopRec();
-  if(pts.length<3)return toast('حدد 3 نقاط على الأقل أولاً');
+  if(pts.length<needPts())return toast(mode==='dist'?'حدد نقطتين على الأقل أولاً':'حدد 3 نقاط على الأقل أولاً');
   $('saveName').value='';openOv('saveOv');setTimeout(()=>$('saveName').focus(),100);
 };
 $('saveGo').onclick=()=>{
-  const name=$('saveName').value.trim()||'أرض بدون اسم';
+  const name=$('saveName').value.trim()||(mode==='dist'?'مسافة بدون اسم':'أرض بدون اسم');
   const list=store.get('lm_saved',[]);
-  list.unshift({id:Date.now(),name,area:currentArea,date:new Date().toLocaleDateString('ar'),coords:pts.map(p=>({lat:p.lat,lng:p.lng}))});
+  list.unshift({id:Date.now(),name,mode,area:currentArea,len:currentLen,date:new Date().toLocaleDateString('ar'),coords:pts.map((p,i)=>({lat:p.lat,lng:p.lng,acc:accs[i]||0}))});
   store.set('lm_saved',list);closeOv('saveOv');toast('تم الحفظ');
 };
 function renderList(){
   const list=store.get('lm_saved',[]);
-  const u=UNITS.find(x=>x.id===unitId);
-  $('list').innerHTML=list.length?list.map(it=>`
-    <div class="item"><div class="t"><b>${it.name.replace(/</g,'&lt;')}</b><small>${fmt(it.area/u.f)} ${u.name} · ${it.date}</small></div>
-    <button data-open="${it.id}">فتح</button><button class="del" data-del="${it.id}">حذف</button></div>`).join(''):'<div class="empty">لا توجد قياسات محفوظة بعد</div>';
+  $('list').innerHTML=list.length?list.map(it=>{
+    const m=it.mode==='dist';const u=m?pickDist(it.len||0):pickArea(it.area||0);
+    const v=m?(it.len||0):(it.area||0);
+    return `<div class="item"><div class="t"><b>${String(it.name).replace(/</g,'&lt;')}</b><small>${m?'مسافة':'مساحة'}: ${fmt(v/u.f)} ${u.name} · ${it.date}</small></div>
+    <div class="btns"><button data-open="${it.id}">فتح</button><button data-exp="${it.id}">تصدير</button><button data-ren="${it.id}">اسم</button><button class="del" data-del="${it.id}">حذف</button></div></div>`}).join(''):'<div class="empty">لا توجد قياسات محفوظة بعد</div>';
 }
 $('btnSaved').onclick=()=>{renderList();openOv('listOv')};
 $('list').onclick=e=>{
-  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]'),x=e.target.closest('[data-exp]'),r=e.target.closest('[data-ren]');
   let list=store.get('lm_saved',[]);
-  if(d){list=list.filter(i=>i.id!=d.dataset.del);store.set('lm_saved',list);renderList()}
+  if(d){if(!confirm('حذف هذا القياس؟'))return;list=list.filter(i=>i.id!=d.dataset.del);store.set('lm_saved',list);renderList()}
+  if(r){const it=list.find(i=>i.id==r.dataset.ren);if(!it)return;const nn=prompt('اسم القياس',it.name);if(nn&&nn.trim()){it.name=nn.trim();store.set('lm_saved',list);renderList()}}
+  if(x){const it=list.find(i=>i.id==x.dataset.exp);if(it)openExport({name:it.name,mode:it.mode||'area',coords:it.coords,date:it.date})}
   if(o){
     const it=list.find(i=>i.id==o.dataset.open);if(!it)return;
     if(recording)stopRec();
     closed=false;
+    mode=it.mode||'area';store.set('lm_mode',mode);renderModeSeg();renderChips();
     setPts(it.coords);
     map.fitBounds(L.latLngBounds(it.coords.map(c=>[c.lat,c.lng])),{padding:[60,60]});closeOv('listOv');
   }
@@ -523,7 +666,7 @@ function drawPath(){
   const A=all.map(P);
   let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;
   A.forEach(a=>{x0=Math.min(x0,a.x);x1=Math.max(x1,a.x);y0=Math.min(y0,a.y);y1=Math.max(y1,a.y)});
-  const sx=Math.max(x1-x0,25),sy=Math.max(y1-y0,25),aw=right-left,ah=bottom-top;
+  const sx=Math.max(x1-x0,12),sy=Math.max(y1-y0,12),aw=right-left,ah=bottom-top;
   const s=Math.min(aw/(sx*1.2),ah/(sy*1.2)),mx=(x0+x1)/2,my=(y0+y1)/2;
   const X=a=>left+aw/2+(a.x-mx)*s,Y=a=>top+ah/2-(a.y-my)*s;
   /* grid */
@@ -534,25 +677,25 @@ function drawPath(){
   cx.stroke();
   const T=trailPts.map(P);
   /* fill */
-  if(T.length>=3){
+  if(mode==='area'&&T.length>=3){
     cx.beginPath();T.forEach((a,i)=>i?cx.lineTo(X(a),Y(a)):cx.moveTo(X(a),Y(a)));cx.closePath();
     cx.fillStyle='rgba(22,163,74,.16)';cx.fill();
   }
   /* trail */
   if(T.length>=2){
     cx.beginPath();T.forEach((a,i)=>i?cx.lineTo(X(a),Y(a)):cx.moveTo(X(a),Y(a)));
-    if(!recording&&T.length>=3)cx.closePath();
+    if(mode==='area'&&!recording&&T.length>=3)cx.closePath();
     cx.strokeStyle='#0f5132';cx.lineWidth=5;cx.setLineDash([]);cx.stroke();
   }
   /* dashed closing line */
-  if(recording&&T.length>=2){
+  if(mode==='area'&&recording&&T.length>=2){
     cx.beginPath();cx.moveTo(X(T[T.length-1]),Y(T[T.length-1]));cx.lineTo(X(T[0]),Y(T[0]));
     cx.strokeStyle='#c9a100';cx.lineWidth=3;cx.setLineDash([3,9]);cx.stroke();cx.setLineDash([]);
   }
   /* side lengths */
   cx.font="600 12px 'Tajawal',sans-serif";cx.fillStyle='#5b6b62';
-  const segs=T.length-1+((!recording&&T.length>=3)?1:0);
-  if(segs<=14)for(let i=0;i<segs;i++){
+  const segs=T.length-1+((mode==='area'&&!recording&&T.length>=3)?1:0);
+  if(S.labels&&segs<=14)for(let i=0;i<segs;i++){
     const a=T[i],b=T[(i+1)%T.length],ax=X(a),ay=Y(a),bx=X(b),by=Y(b);
     if(Math.hypot(bx-ax,by-ay)<60)continue;
     const d=Math.hypot(a.x-b.x,a.y-b.y);cx.save();cx.lineWidth=4;cx.strokeStyle='#fff';
@@ -563,13 +706,14 @@ function drawPath(){
   /* start dot + closing ring */
   if(pts.length){
     const a=P(pts[0]);
-    if(recording){cx.beginPath();cx.arc(X(a),Y(a),Math.max(14,closeR()*s),0,7);cx.fillStyle='rgba(255,213,74,.22)';cx.fill();cx.setLineDash([4,6]);cx.lineWidth=2;cx.strokeStyle='#c9a100';cx.stroke();cx.setLineDash([])}
+    if(recording&&mode==='area'){cx.beginPath();cx.arc(X(a),Y(a),Math.max(14,closeR()*s),0,7);cx.fillStyle='rgba(255,213,74,.22)';cx.fill();cx.setLineDash([4,6]);cx.lineWidth=2;cx.strokeStyle='#c9a100';cx.stroke();cx.setLineDash([])}
     cx.beginPath();cx.arc(X(a),Y(a),10,0,7);cx.fillStyle='#16a34a';cx.fill();cx.lineWidth=4;cx.strokeStyle='#fff';cx.stroke();
   }
   /* me */
   if(me){
     const a=P(me),mxp=X(a),myp=Y(a),acc=lastFix.coords.accuracy*s;
     if(acc>12){cx.beginPath();cx.arc(mxp,myp,acc,0,7);cx.fillStyle='rgba(26,115,232,.10)';cx.fill()}
+    if(heading!=null){const hh=heading*Math.PI/180-Math.PI/2,g=cx.createRadialGradient(mxp,myp,8,mxp,myp,64);g.addColorStop(0,'rgba(26,115,232,.55)');g.addColorStop(1,'rgba(26,115,232,0)');cx.beginPath();cx.moveTo(mxp,myp);cx.arc(mxp,myp,64,hh-0.55,hh+0.55);cx.closePath();cx.fillStyle=g;cx.fill()}
     cx.beginPath();cx.arc(mxp,myp,13,0,7);cx.fillStyle='rgba(255,255,255,.9)';cx.fill();cx.lineWidth=3.5;cx.strokeStyle='#1a73e8';cx.stroke();
     cx.beginPath();cx.arc(mxp,myp,5,0,7);cx.fillStyle='#1a73e8';cx.fill();
   }
@@ -584,8 +728,163 @@ function drawPath(){
 window.addEventListener('resize',drawPath);
 if(window.ResizeObserver)new ResizeObserver(drawPath).observe($('sheet'));
 
+/* ---------- more menu / export / info / setup / settings ---------- */
+$('btnMore').onclick=()=>openOv('moreOv');
+$('pill').onclick=()=>{openOv('setupOv');fillSetup()};
+$('moreOv').onclick=e=>{
+  const b=e.target.closest('[data-go]');if(!b)return;
+  closeOv('moreOv');const g=b.dataset.go;
+  if(g==='saved'){renderList();openOv('listOv')}
+  else if(g==='export'){
+    if(recording)stopRec();
+    if(pts.length<2)return toast('لا توجد نقاط كافية للتصدير');
+    openExport({name:(mode==='dist'?'مسافة ':'قياس ')+new Date().toLocaleDateString('ar'),mode,coords:pts.map((p,i)=>({lat:p.lat,lng:p.lng,acc:accs[i]||0})),date:new Date().toLocaleDateString('ar')});
+  }
+  else if(g==='info'){fillInfo();openOv('infoOv')}
+  else if(g==='setup'){fillSetup();openOv('setupOv')}
+  else if(g==='settings'){loadSettings();openOv('settingsOv')}
+};
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function metricsOf(c){
+  const a=c.map(p=>L.latLng(p.lat,p.lng));let len=0;
+  for(let i=0;i<a.length-1;i++)len+=a[i].distanceTo(a[i+1]);
+  const per=len+(a.length>=3?a[a.length-1].distanceTo(a[0]):0);
+  return {len,per,area:a.length>=3?geoArea(a):0};
+}
+function summaryOf(d){
+  const m=metricsOf(d.coords),L0=[d.name];
+  if(d.mode!=='dist'){
+    L0.push('المساحة:');UNITS.forEach(u=>L0.push('  '+u.name+': '+fmt(m.area/u.f)));
+    L0.push('المحيط: '+fmtLen(m.per));
+  }else{
+    L0.push('المسافة:');DUNITS.forEach(u=>L0.push('  '+u.name+': '+fmt(m.len/u.f)));
+  }
+  L0.push('عدد النقاط: '+d.coords.length);
+  const c=d.coords[0];if(c)L0.push('https://maps.google.com/?q='+c.lat+','+c.lng);
+  return L0.join('\n');
+}
+function buildExport(id,d){
+  const c=d.coords,shape=d.mode!=='dist'&&c.length>=3,ring=shape?c.concat([c[0]]):c,nm=esc(d.name),m=metricsOf(c);
+  if(id==='gpx')return {ext:'gpx',mime:'application/gpx+xml',text:'<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Land Area" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><name>'+nm+'</name></metadata>\n'+c.map((p,i)=>'<wpt lat="'+p.lat+'" lon="'+p.lng+'"><name>'+(i+1)+'</name></wpt>').join('\n')+'\n<trk><name>'+nm+'</name><trkseg>\n'+ring.map(p=>'<trkpt lat="'+p.lat+'" lon="'+p.lng+'"/>').join('\n')+'\n</trkseg></trk>\n</gpx>\n'};
+  if(id==='kml'){const co=ring.map(p=>p.lng+','+p.lat+',0').join(' ');return {ext:'kml',mime:'application/vnd.google-earth.kml+xml',text:'<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>'+nm+'</name><description>'+esc(summaryOf(d))+'</description>'+(shape?'<Polygon><outerBoundaryIs><LinearRing><coordinates>'+co+'</coordinates></LinearRing></outerBoundaryIs></Polygon>':'<LineString><coordinates>'+co+'</coordinates></LineString>')+'</Placemark></Document></kml>\n'}}
+  if(id==='geojson')return {ext:'geojson',mime:'application/geo+json',text:JSON.stringify({type:'Feature',properties:{name:d.name,area_m2:Math.round(m.area*100)/100,length_m:Math.round(m.len*100)/100,perimeter_m:Math.round(m.per*100)/100},geometry:shape?{type:'Polygon',coordinates:[ring.map(p=>[p.lng,p.lat])]}:{type:'LineString',coordinates:c.map(p=>[p.lng,p.lat])}},null,1)};
+  if(id==='csv')return {ext:'csv',mime:'text/csv',text:'﻿point,lat,lng,accuracy_m\n'+c.map((p,i)=>(i+1)+','+p.lat+','+p.lng+','+(p.acc?Math.round(p.acc*10)/10:'')).join('\n')+'\n'};
+  return {ext:'txt',mime:'text/plain',text:summaryOf(d)+'\n'};
+}
+function openExport(d){
+  exportData=d;const m=metricsOf(d.coords);
+  $('expInfo').textContent=d.name+' · '+d.coords.length+' نقطة · '+(d.mode==='dist'?fmtLen(m.len):fmt(m.area/1000)+' دونم');
+  openOv('exportOv');
+}
+async function shareFile(name,mime,text){
+  try{
+    const C=window.Capacitor;
+    if(C&&C.isNativePlatform&&C.isNativePlatform()){
+      const FS=C.registerPlugin('Filesystem'),SH=C.registerPlugin('Share');
+      const r=await FS.writeFile({path:name,data:text,directory:'CACHE',encoding:'utf8'});
+      await SH.share({title:name,url:r.uri,dialogTitle:'مشاركة / حفظ'});return true;
+    }
+  }catch(e){if(e&&/cancel/i.test(String(e.message||e)))return true}
+  try{
+    const f=new File([text],name,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return true}
+  }catch(e){if(e&&e.name==='AbortError')return true}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return true;
+}
+$('exportOv').onclick=async e=>{
+  const b=e.target.closest('[data-exp]');if(!b||!exportData)return;
+  const x=buildExport(b.dataset.exp,exportData);
+  const nm=exportData.name.replace(/[\\\/:*?"<>|\s]+/g,'_')+'.'+x.ext;
+  if(x.ext==='txt'){
+    try{const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()){await C.registerPlugin('Share').share({title:exportData.name,text:x.text});return}}catch(er){}
+    try{if(navigator.share){await navigator.share({title:exportData.name,text:x.text});return}}catch(er){if(er&&er.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(x.text);return toast('تم نسخ الملخص')}catch(er){}
+  }
+  await shareFile(nm,x.mime,x.text);
+};
+
+function dms(v,p,n){const sg=v<0?n:p;v=Math.abs(v);const d=Math.floor(v),m=Math.floor((v-d)*60),sc=((v-d)*60-m)*60;return d+'° '+m+"' "+sc.toFixed(1)+'" '+sg}
+function fillInfo(){
+  const f=lastFix;
+  if(!f){$('infoBody').innerHTML='<div class="empty">لا توجد إشارة GPS بعد</div>';return}
+  const c=f.coords,rows=[
+    ['خط العرض',c.latitude.toFixed(6)],['خط الطول',c.longitude.toFixed(6)],
+    ['DMS',dms(c.latitude,'N','S')+'<br>'+dms(c.longitude,'E','W')],
+    ['الارتفاع',c.altitude!=null?Math.round(c.altitude)+' م':'—'],
+    ['الدقة','±'+Math.round(c.accuracy)+' م'],
+    ['السرعة',c.speed!=null&&!isNaN(c.speed)?(c.speed*3.6).toFixed(1)+' كم/س':'—'],
+    ['اتجاه البوصلة',heading!=null?(Math.round(heading)%360)+'°':'—'],
+    ['آخر تحديث',Math.max(0,Math.round((Date.now()-f.timestamp)/1000))+' ث']];
+  $('infoBody').innerHTML=rows.map(r=>`<div class="row"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+}
+setInterval(()=>{if($('infoOv').classList.contains('open'))fillInfo()},1000);
+$('infoCopy').onclick=async()=>{
+  if(!lastFix)return toast('لا توجد إشارة GPS بعد');
+  const t=lastFix.coords.latitude.toFixed(6)+', '+lastFix.coords.longitude.toFixed(6);
+  try{await navigator.clipboard.writeText(t);toast('تم نسخ: '+t)}catch(e){prompt('انسخ الإحداثيات',t)}
+};
+$('infoOpen').onclick=()=>{
+  if(!lastFix)return toast('لا توجد إشارة GPS بعد');
+  const la=lastFix.coords.latitude,ln=lastFix.coords.longitude;
+  location.href='geo:'+la+','+ln+'?q='+la+','+ln;
+};
+
+async function fillSetup(){
+  let perm='؟';
+  try{if(navigator.permissions){const r=await navigator.permissions.query({name:'geolocation'});perm=r.state}}catch(e){}
+  const age=lastFix?(Date.now()-lastFix.timestamp)/1000:null,acc=lastFix?lastFix.coords.accuracy:null;
+  const rows=[
+    [!!navigator.geolocation?'y':'n','الجهاز يدعم GPS',''],
+    [perm==='granted'?'y':perm==='denied'?'n':'w','صلاحية الموقع '+(perm==='granted'?'ممنوحة':perm==='denied'?'مرفوضة':'غير مؤكدة'),perm==='denied'?'فعّلها من إعدادات الجهاز ← التطبيقات ← قياس المساحات ← الأذونات ← الموقع.':''],
+    [age!=null&&age<15?'y':'n',age!=null&&age<15?'خدمة GPS مفعّلة وتصل إشارة':'لا تصل إشارة GPS','فعّل الموقع (GPS) من شريط الإعدادات السريع، ثم اخرج لمكان مفتوح وانتظر قليلاً.'],
+    [acc==null?'n':acc<=S.maxAcc?'y':'w',acc==null?'دقة الإشارة غير معروفة':'دقة الإشارة ±'+Math.round(acc)+' م',acc!=null&&acc>S.maxAcc?'الدقة أضعف من المطلوب ('+S.maxAcc+' م) فلن تُسجَّل النقاط. ابتعد عن المباني والأشجار الكثيفة.':''],
+    [heading!=null?'y':'w',heading!=null?'البوصلة تعمل':'لا توجد قراءة للبوصلة','حرّك الجوال على شكل ∞ لمعايرتها.'],
+    [navigator.onLine?'y':'w',navigator.onLine?'الإنترنت متاح للخرائط':'لا يوجد إنترنت','الصفحة البيضاء تعمل بدون إنترنت، والخرائط المخزّنة تظهر بدونه.']];
+  $('setupBody').innerHTML=rows.map(r=>`<div class="stp"><i class="${r[0]}">${r[0]==='y'?'✓':r[0]==='n'?'✕':'!'}</i><div>${r[1]}${r[2]&&r[0]!=='y'?'<small>'+r[2]+'</small>':''}</div></div>`).join('');
+}
+$('setupRe').onclick=()=>{resetWatch();toast('جارِ إعادة الفحص…');setTimeout(fillSetup,2500);fillSetup()};
+
+function loadSettings(){$('setAcc').value=String(S.maxAcc);$('setKeep').checked=S.keep;$('setLabels').checked=S.labels;$('setVib').checked=S.vib}
+function saveSettings(){S.maxAcc=+$('setAcc').value;S.keep=$('setKeep').checked;S.labels=$('setLabels').checked;S.vib=$('setVib').checked;store.set('lm_set',S);drawPath()}
+['setAcc','setKeep','setLabels','setVib'].forEach(id=>$(id).onchange=saveSettings);
+$('setClear').onclick=()=>{if(confirm('حذف كل القياسات المحفوظة نهائياً؟')){store.set('lm_saved',[]);toast('تم الحذف')}};
+
+/* ---------- compass (map stays north-up; needle and view cone rotate) ---------- */
+let oriAbs=false,lastOriDraw=0;
+function rotMe(){try{const el=meDir&&meDir.getElement&&meDir.getElement();if(el&&el.firstChild&&heading!=null)el.firstChild.style.transform='rotate('+heading+'deg)'}catch(e){}}
+function calcHeading(a,b,g){
+  /* works both when the phone lies flat (top edge direction) and when held upright (back-camera direction) */
+  const d=Math.PI/180;a*=d;b*=d;g*=d;
+  const cA=Math.cos(a),sA=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b),cG=Math.cos(g),sG=Math.sin(g);
+  let x,y;
+  if(Math.abs(cB*cG)>0.75){x=-sA*cB;y=cA*cB}
+  else{x=-(cA*sG+sA*sB*cG);y=-(sA*sG-cA*sB*cG)}
+  let h=Math.atan2(x,y);if(h<0)h+=2*Math.PI;return h/d;
+}
+function onOri(e){
+  if(e.type==='deviceorientationabsolute')oriAbs=true;else if(oriAbs)return;
+  let h=null;
+  if(typeof e.webkitCompassHeading==='number')h=e.webkitCompassHeading;
+  else if(e.alpha!=null&&e.beta!=null&&e.gamma!=null&&(e.absolute||e.type==='deviceorientationabsolute'))h=calcHeading(e.alpha,e.beta,e.gamma);
+  if(h==null||isNaN(h))return;
+  heading=heading==null?h:(heading+(((h-heading+540)%360)-180)*0.25+360)%360;
+  $('needle').style.transform='rotate('+(-heading)+'deg)';
+  $('hdg').textContent=(Math.round(heading)%360)+'°';
+  rotMe();
+  const t=Date.now();if(t-lastOriDraw>120){lastOriDraw=t;drawPath()}
+}
+window.addEventListener('deviceorientationabsolute',onOri,true);
+window.addEventListener('deviceorientation',onOri,true);
+$('btnCompass').onclick=()=>{
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(()=>{})}catch(e){}
+  if(heading==null)return toast('لا توجد قراءة للبوصلة — حرّك الجوال على شكل ∞ لمعايرتها',4000);
+  const N=['شمال','شمال شرق','شرق','جنوب شرق','جنوب','جنوب غرب','غرب','شمال غرب'];
+  toast(N[Math.round(heading/45)%8]+' · '+(Math.round(heading)%360)+'°');
+};
+
 /* ---------- init ---------- */
-renderChips();renderSeg();setRecUI();
+renderModeSeg();renderChips();renderSeg();setRecUI();
 ensureWatch();
 </script>
 </body>
