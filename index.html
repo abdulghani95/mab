@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<title>قياس المساحات</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --g1:#0f5132; --g2:#198754; --g3:#2ecc71; --bg:#ffffff; --ink:#14231b; --mute:#6b7c73; --line:#e4ece7; --soft:#f1f7f3;
+  --shadow:0 10px 30px rgba(10,40,25,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);background:#dfe8e2;overflow:hidden}
+#map{position:fixed;inset:0}
+button{font-family:inherit;cursor:pointer;border:0}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* top bar */
+.top{position:fixed;top:calc(env(safe-area-inset-top) + 12px);inset-inline:12px;display:flex;gap:10px;z-index:5}
+.search{flex:1;display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:16px;padding:0 14px;box-shadow:var(--shadow);height:50px}
+.search input{flex:1;border:0;outline:0;font:500 16px 'Tajawal';background:transparent;color:var(--ink);min-width:0}
+.search svg{color:var(--mute);flex:none}
+.fab{width:50px;height:50px;border-radius:16px;background:var(--bg);color:var(--g1);display:grid;place-items:center;box-shadow:var(--shadow);flex:none}
+.fab:active{transform:scale(.95)}
+.side{position:fixed;inset-inline-end:12px;top:calc(env(safe-area-inset-top) + 74px);display:flex;flex-direction:column;gap:10px;z-index:5}
+.fab.gps{background:var(--g2);color:#fff}
+
+/* sheet */
+.sheet{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(10,40,25,.22);padding:8px 16px calc(env(safe-area-inset-bottom) + 14px);max-height:78vh;overflow:auto}
+.grab{width:44px;height:5px;border-radius:5px;background:#d3ded7;margin:4px auto 10px;cursor:pointer}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.hero .lbl{font-size:13px;color:var(--mute);font-weight:500}
+.val{font-size:38px;font-weight:800;line-height:1.1;color:var(--g1);letter-spacing:-.5px;direction:ltr;text-align:right}
+.unit{font-size:16px;font-weight:700;color:var(--g2);margin-inline-start:6px}
+.meta{font-size:12px;color:var(--mute);text-align:left;line-height:1.7}
+.meta b{color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--soft);color:var(--g1);font:600 14px 'Tajawal';border:1.5px solid transparent}
+.chip.on{background:var(--g2);color:#fff}
+.all{display:none;margin-top:10px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.all.open{display:block}
+.row{display:flex;justify-content:space-between;padding:10px 14px;font-size:15px;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row span:last-child{font-weight:700;direction:ltr}
+.actions{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:8px;margin-top:14px}
+.btn{height:52px;border-radius:15px;font:700 14px 'Tajawal';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--soft);color:var(--g1)}
+.btn svg{width:20px;height:20px}
+.btn.main{background:linear-gradient(135deg,var(--g2),var(--g1));color:#fff;flex-direction:row;gap:8px;font-size:15px}
+.btn:active{transform:scale(.96)}
+.hint{margin:12px 0 0;font-size:13px;color:var(--mute);text-align:center}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(10,30,20,.55);display:none;align-items:flex-end;justify-content:center}
+.ov.open{display:flex}
+.card{background:var(--bg);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);max-height:85vh;overflow:auto}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:0 0 14px;color:var(--mute);font-size:14px;line-height:1.7}
+.field{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font:500 16px 'Tajawal';outline:0;margin-bottom:12px;direction:ltr;text-align:left}
+.field:focus{border-color:var(--g2)}
+.field.ar{direction:rtl;text-align:right}
+.big{width:100%;height:52px;border-radius:15px;background:linear-gradient(135deg,var(--g2),var(--g1));color:#fff;font:700 16px 'Tajawal'}
+.ghost{width:100%;height:46px;margin-top:8px;background:transparent;color:var(--mute);font:600 15px 'Tajawal'}
+.err{color:#c0392b;font-size:13px;margin:-4px 0 10px;display:none}
+.item{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;font-size:15px}
+.item .t small{color:var(--mute);font-size:12px}
+.item button{background:var(--soft);color:var(--g1);border-radius:10px;padding:8px 12px;font:600 13px 'Tajawal'}
+.item button.del{color:#c0392b;background:#fdecea}
+.empty{text-align:center;color:var(--mute);padding:20px 0}
+.logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--g3),var(--g1));display:grid;place-items:center;color:#fff;margin:0 auto 14px}
+.logo svg{width:34px;height:34px}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(env(safe-area-inset-bottom) + 270px);background:rgba(15,40,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.gm-style-cc,.gmnoprint a{opacity:.8}
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div class="top">
+  <form class="search" id="searchForm">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="q" placeholder="ابحث عن مكان أو منطقة…" autocomplete="off">
+  </form>
+  <button class="fab" id="btnSaved" aria-label="المحفوظات"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+</div>
+
+<div class="side">
+  <button class="fab gps" id="btnLocate" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
+  <button class="fab" id="btnType" aria-label="نوع الخريطة"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
+  <button class="fab" id="btnKey" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="grab" id="grab"></div>
+  <div class="hero">
+    <div>
+      <div class="lbl">المساحة</div>
+      <div><span class="val" id="val">0</span><span class="unit" id="unitName">دونم</span></div>
+    </div>
+    <div class="meta">المحيط: <b id="perim">0 م</b><br>النقاط: <b id="pts">0</b></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="all" id="all"></div>
+  <div class="actions">
+    <button class="btn main" id="btnGpsPoint"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>إضافة موقعي</button>
+    <button class="btn" id="btnUndo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>تراجع</button>
+    <button class="btn" id="btnClear"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>مسح</button>
+    <button class="btn" id="btnSave"><svg viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h7V3M8 21v-7h8v7"/></svg>حفظ</button>
+  </div>
+  <p class="hint" id="hint">اضغط على الخريطة لتحديد حدود الأرض، أو امشِ على الحدود وأضف موقعك عند كل زاوية.</p>
+</div>
+
+<!-- API key -->
+<div class="ov open" id="keyOv">
+  <div class="card">
+    <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg></div>
+    <h2 style="text-align:center">قياس المساحات الزراعية</h2>
+    <p style="text-align:center">لتفعيل خرائط جوجل أدخل مفتاح <b>Google Maps API</b> (مرة واحدة فقط، يُحفظ على جهازك).</p>
+    <input class="field" id="keyInput" placeholder="AIza..." autocomplete="off" spellcheck="false">
+    <div class="err" id="keyErr">المفتاح غير صالح أو لم يتم تفعيل Maps JavaScript API.</div>
+    <button class="big" id="keyGo">ابدأ</button>
+    <button class="ghost" id="keyHelp">كيف أحصل على المفتاح؟</button>
+    <div id="helpBox" style="display:none;font-size:13px;color:var(--mute);line-height:1.9;margin-top:6px">
+      1) ادخل إلى console.cloud.google.com وأنشئ مشروعاً.<br>
+      2) فعّل <b>Maps JavaScript API</b>.<br>
+      3) من Credentials أنشئ API key.<br>
+      4) إن قيّدته بـ HTTP referrers فأضف: https://localhost/*
+    </div>
+  </div>
+</div>
+
+<!-- Save -->
+<div class="ov" id="saveOv">
+  <div class="card">
+    <h2>حفظ القياس</h2>
+    <p>أعطِ الأرض اسماً لتجدها لاحقاً.</p>
+    <input class="field ar" id="saveName" placeholder="مثال: أرض الجنوب">
+    <button class="big" id="saveGo">حفظ</button>
+    <button class="ghost" data-close="saveOv">إلغاء</button>
+  </div>
+</div>
+
+<!-- Saved list -->
+<div class="ov" id="listOv">
+  <div class="card">
+    <h2>القياسات المحفوظة</h2>
+    <div id="list"></div>
+    <button class="ghost" data-close="listOv">إغلاق</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const UNITS=[
+  {id:'dunam',name:'دونم',f:1000},
+  {id:'ha',name:'هكتار',f:10000},
+  {id:'m2',name:'متر مربع',f:1},
+  {id:'feddan',name:'فدان (مصري)',f:4200.833},
+  {id:'dunamIq',name:'دونم (عراقي)',f:2500},
+  {id:'acre',name:'أكر',f:4046.8564},
+  {id:'km2',name:'كيلومتر مربع',f:1e6},
+  {id:'ft2',name:'قدم مربع',f:0.09290304}
+];
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let unitId=store.get('lm_unit','dunam'), map, poly, path, geocoder, meDot, meAcc, watchId, lastFix=null, mapTypes=['hybrid','roadmap','terrain'], mtIdx=0, currentArea=0;
+
+function toast(t,ms=2600){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),ms)}
+function fmt(v){const d=v>=1000?0:v>=10?2:v>=1?3:4;return v.toLocaleString('en-US',{maximumFractionDigits:d})}
+function fmtLen(m){return m>=1000?fmt(m/1000)+' كم':fmt(m)+' م'}
+
+/* ---- key / loader ---- */
+function loadMaps(key){
+  if(window.google&&google.maps){initMap();return}
+  window.gm_authFailure=()=>{$('keyOv').classList.add('open');$('keyErr').style.display='block'};
+  const s=document.createElement('script');
+  s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=geometry&language=ar&callback=initMap&loading=async`;
+  s.async=true;s.onerror=()=>{$('keyOv').classList.add('open');$('keyErr').style.display='block'};
+  document.head.appendChild(s);
+}
+$('keyGo').onclick=()=>{const k=$('keyInput').value.trim();if(!k)return;store.set('lm_key',k);$('keyErr').style.display='none';$('keyOv').classList.remove('open');if(window.google&&google.maps){toast('أعد تحميل الصفحة لتطبيق المفتاح الجديد')}else loadMaps(k)};
+$('keyHelp').onclick=()=>{const b=$('helpBox');b.style.display=b.style.display==='none'?'block':'none'};
+$('btnKey').onclick=()=>{$('keyInput').value=store.get('lm_key','');$('keyOv').classList.add('open')};
+const savedKey=store.get('lm_key','')||new URLSearchParams(location.search).get('key');
+if(savedKey){$('keyOv').classList.remove('open');loadMaps(savedKey)}
+
+/* ---- map ---- */
+window.initMap=function(){
+  map=new google.maps.Map($('map'),{center:{lat:31.5,lng:38},zoom:5,mapTypeId:'hybrid',disableDefaultUI:true,gestureHandling:'greedy',clickableIcons:false,tilt:0});
+  geocoder=new google.maps.Geocoder();
+  poly=new google.maps.Polygon({map,paths:[],editable:true,clickable:false,strokeColor:'#2ecc71',strokeWeight:3,fillColor:'#2ecc71',fillOpacity:.28});
+  path=poly.getPath();
+  ['insert_at','set_at','remove_at'].forEach(ev=>google.maps.event.addListener(path,ev,update));
+  map.addListener('click',e=>{path.push(e.latLng)});
+  update();
+  locate(true);
+};
+
+function update(){
+  const n=path?path.getLength():0;
+  let area=0,per=0;
+  if(n>=3)area=google.maps.geometry.spherical.computeArea(path);
+  if(n>=2){const arr=path.getArray().slice();if(n>=3)arr.push(arr[0]);per=google.maps.geometry.spherical.computeLength(arr)}
+  currentArea=area;
+  const u=UNITS.find(x=>x.id===unitId);
+  $('val').textContent=fmt(area/u.f);
+  $('unitName').textContent=u.name;
+  $('perim').textContent=fmtLen(per);
+  $('pts').textContent=n;
+  $('all').innerHTML=UNITS.map(x=>`<div class="row"><span>${x.name}</span><span>${fmt(area/x.f)}</span></div>`).join('');
+  $('hint').textContent=n<3?(n===0?'اضغط على الخريطة لتحديد حدود الأرض، أو امشِ على الحدود وأضف موقعك عند كل زاوية.':'أضف '+(3-n)+' نقطة أخرى على الأقل لحساب المساحة.'):'اسحب أي نقطة لتعديل الحدود.';
+}
+function renderChips(){
+  $('chips').innerHTML=UNITS.map(u=>`<button class="chip ${u.id===unitId?'on':''}" data-u="${u.id}">${u.name}</button>`).join('');
+}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;unitId=b.dataset.u;store.set('lm_unit',unitId);renderChips();update()};
+$('grab').onclick=()=>$('all').classList.toggle('open');
+renderChips();
+
+/* ---- GPS ---- */
+function showMe(pos){
+  lastFix=pos;
+  const ll={lat:pos.coords.latitude,lng:pos.coords.longitude};
+  if(!meDot){
+    meDot=new google.maps.Marker({map,position:ll,clickable:false,zIndex:9,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#1a73e8',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
+    meAcc=new google.maps.Circle({map,center:ll,radius:pos.coords.accuracy,strokeWeight:0,fillColor:'#1a73e8',fillOpacity:.14,clickable:false});
+  }else{meDot.setPosition(ll);meAcc.setCenter(ll);meAcc.setRadius(pos.coords.accuracy)}
+}
+function gpsError(err){toast(err.code===1?'يرجى السماح للتطبيق بالوصول إلى الموقع':'تعذّر تحديد الموقع، تأكد من تشغيل GPS')}
+function locate(silent){
+  if(!map)return;
+  if(!navigator.geolocation){if(!silent)toast('الجهاز لا يدعم GPS');return}
+  navigator.geolocation.getCurrentPosition(p=>{
+    showMe(p);map.panTo({lat:p.coords.latitude,lng:p.coords.longitude});if(map.getZoom()<18)map.setZoom(18);
+    if(watchId==null)watchId=navigator.geolocation.watchPosition(showMe,()=>{},{enableHighAccuracy:true,maximumAge:2000});
+  },e=>{if(!silent)gpsError(e)},{enableHighAccuracy:true,timeout:15000});
+}
+$('btnLocate').onclick=()=>locate(false);
+$('btnGpsPoint').onclick=()=>{
+  if(!map)return toast('أدخل مفتاح الخرائط أولاً');
+  if(!navigator.geolocation)return toast('الجهاز لا يدعم GPS');
+  toast('جارِ تحديد موقعك بدقة…',1500);
+  navigator.geolocation.getCurrentPosition(p=>{
+    showMe(p);
+    path.push(new google.maps.LatLng(p.coords.latitude,p.coords.longitude));
+    map.panTo({lat:p.coords.latitude,lng:p.coords.longitude});
+    toast('تمت إضافة النقطة · الدقة ±'+Math.round(p.coords.accuracy)+' م');
+  },gpsError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+};
+
+/* ---- actions ---- */
+$('btnUndo').onclick=()=>{if(path&&path.getLength())path.pop()};
+$('btnClear').onclick=()=>{if(path&&path.getLength()&&confirm('مسح كل النقاط؟'))path.clear()};
+$('btnType').onclick=()=>{if(!map)return;mtIdx=(mtIdx+1)%mapTypes.length;map.setMapTypeId(mapTypes[mtIdx]);toast(['قمر صناعي','خريطة عادية','تضاريس'][mtIdx])};
+$('searchForm').onsubmit=e=>{
+  e.preventDefault();const q=$('q').value.trim();if(!q||!geocoder)return;
+  geocoder.geocode({address:q},(r,s)=>{
+    if(s==='OK'&&r[0]){const g=r[0].geometry;g.viewport?map.fitBounds(g.viewport):map.setCenter(g.location);$('q').blur()}else toast('لم يتم العثور على المكان');
+  });
+};
+
+/* ---- saved ---- */
+function openOv(id){$(id).classList.add('open')}
+function closeOv(id){$(id).classList.remove('open')}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOv(b.dataset.close));
+$('btnSave').onclick=()=>{
+  if(!path||path.getLength()<3)return toast('حدد 3 نقاط على الأقل أولاً');
+  $('saveName').value='';openOv('saveOv');setTimeout(()=>$('saveName').focus(),100);
+};
+$('saveGo').onclick=()=>{
+  const name=$('saveName').value.trim()||'أرض بدون اسم';
+  const list=store.get('lm_saved',[]);
+  list.unshift({id:Date.now(),name,area:currentArea,date:new Date().toLocaleDateString('ar'),coords:path.getArray().map(p=>({lat:p.lat(),lng:p.lng()}))});
+  store.set('lm_saved',list);closeOv('saveOv');toast('تم الحفظ');
+};
+function renderList(){
+  const list=store.get('lm_saved',[]);
+  const u=UNITS.find(x=>x.id===unitId);
+  $('list').innerHTML=list.length?list.map(it=>`
+    <div class="item"><div class="t"><b>${it.name.replace(/</g,'&lt;')}</b><small>${fmt(it.area/u.f)} ${u.name} · ${it.date}</small></div>
+    <button data-open="${it.id}">فتح</button><button class="del" data-del="${it.id}">حذف</button></div>`).join(''):'<div class="empty">لا توجد قياسات محفوظة بعد</div>';
+}
+$('btnSaved').onclick=()=>{renderList();openOv('listOv')};
+$('list').onclick=e=>{
+  const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
+  let list=store.get('lm_saved',[]);
+  if(d){list=list.filter(i=>i.id!=d.dataset.del);store.set('lm_saved',list);renderList()}
+  if(o&&map){
+    const it=list.find(i=>i.id==o.dataset.open);if(!it)return;
+    path.clear();const b=new google.maps.LatLngBounds();
+    it.coords.forEach(c=>{path.push(new google.maps.LatLng(c.lat,c.lng));b.extend(c)});
+    map.fitBounds(b,60);closeOv('listOv');
+  }
+};
+</script>
+</body>
+</html>
