@@ -31,7 +31,9 @@ jobs:
             "private": true,
             "dependencies": {
               "@capacitor/core": "^6.1.2",
-              "@capacitor/android": "^6.1.2"
+              "@capacitor/android": "^6.1.2",
+              "leaflet": "1.9.4",
+              "@fontsource/tajawal": "^5.0.0"
             },
             "devDependencies": {
               "@capacitor/cli": "^6.1.2"
@@ -50,6 +52,14 @@ jobs:
       - name: Install and add Android
         run: |
           npm install
+          # bundle map library and font inside the app so it works offline
+          mkdir -p www/leaflet www/fonts
+          cp -r node_modules/leaflet/dist/* www/leaflet/
+          for w in 400 500 700 800; do
+            cp node_modules/@fontsource/tajawal/files/tajawal-arabic-$w-normal.woff2 www/fonts/
+            cp node_modules/@fontsource/tajawal/files/tajawal-latin-$w-normal.woff2 www/fonts/
+          done
+          ls www www/leaflet www/fonts
           npx cap add android
 
       - name: Generate app icons (if icon files exist)
