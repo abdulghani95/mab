@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0f5132">
 <title>قياس المساحات</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
   --g1:#0f5132; --g2:#198754; --g3:#2ecc71; --bg:#ffffff; --ink:#14231b; --mute:#6b7c73; --line:#e4ece7; --soft:#f1f7f3;
@@ -13,9 +14,15 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;font-family:'Tajawal',system-ui,sans-serif;color:var(--ink);background:#dfe8e2;overflow:hidden}
-#map{position:fixed;inset:0}
+#map{position:fixed;inset:0;direction:ltr;background:#cfd9d3}
 button{font-family:inherit;cursor:pointer;border:0}
 svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* leaflet tweaks */
+.leaflet-top.leaflet-left{top:calc(env(safe-area-inset-top) + 72px)}
+.leaflet-control-attribution{font-size:10px;background:rgba(255,255,255,.75)!important;border-radius:8px;margin:0 0 0 12px!important}
+.vtx{background:transparent;border:0}
+.vtx i{display:block;width:18px;height:18px;margin:6px;border-radius:50%;background:#fff;border:3.5px solid #198754;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 
 /* top bar */
 .top{position:fixed;top:calc(env(safe-area-inset-top) + 12px);inset-inline:12px;display:flex;gap:10px;z-index:5}
@@ -58,12 +65,10 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .card{background:var(--bg);width:100%;max-width:520px;border-radius:26px 26px 0 0;padding:20px 18px calc(env(safe-area-inset-bottom) + 20px);max-height:85vh;overflow:auto}
 .card h2{margin:0 0 6px;font-size:20px}
 .card p{margin:0 0 14px;color:var(--mute);font-size:14px;line-height:1.7}
-.field{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font:500 16px 'Tajawal';outline:0;margin-bottom:12px;direction:ltr;text-align:left}
+.field{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font:500 16px 'Tajawal';outline:0;margin-bottom:12px;direction:rtl;text-align:right}
 .field:focus{border-color:var(--g2)}
-.field.ar{direction:rtl;text-align:right}
 .big{width:100%;height:52px;border-radius:15px;background:linear-gradient(135deg,var(--g2),var(--g1));color:#fff;font:700 16px 'Tajawal'}
 .ghost{width:100%;height:46px;margin-top:8px;background:transparent;color:var(--mute);font:600 15px 'Tajawal'}
-.err{color:#c0392b;font-size:13px;margin:-4px 0 10px;display:none}
 .item{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .item .t{flex:1;min-width:0}
 .item .t b{display:block;font-size:15px}
@@ -71,11 +76,8 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .item button{background:var(--soft);color:var(--g1);border-radius:10px;padding:8px 12px;font:600 13px 'Tajawal'}
 .item button.del{color:#c0392b;background:#fdecea}
 .empty{text-align:center;color:var(--mute);padding:20px 0}
-.logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,var(--g3),var(--g1));display:grid;place-items:center;color:#fff;margin:0 auto 14px}
-.logo svg{width:34px;height:34px}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(env(safe-area-inset-bottom) + 270px);background:rgba(15,40,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
-.gm-style-cc,.gmnoprint a{opacity:.8}
 </style>
 </head>
 <body>
@@ -92,7 +94,6 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 <div class="side">
   <button class="fab gps" id="btnLocate" aria-label="موقعي"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg></button>
   <button class="fab" id="btnType" aria-label="نوع الخريطة"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></button>
-  <button class="fab" id="btnKey" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
 </div>
 
 <div class="sheet" id="sheet">
@@ -115,31 +116,12 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   <p class="hint" id="hint">اضغط على الخريطة لتحديد حدود الأرض، أو امشِ على الحدود وأضف موقعك عند كل زاوية.</p>
 </div>
 
-<!-- API key -->
-<div class="ov open" id="keyOv">
-  <div class="card">
-    <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z"/><path d="M9 4v13M15 7v13"/></svg></div>
-    <h2 style="text-align:center">قياس المساحات الزراعية</h2>
-    <p style="text-align:center">لتفعيل خرائط جوجل أدخل مفتاح <b>Google Maps API</b> (مرة واحدة فقط، يُحفظ على جهازك).</p>
-    <input class="field" id="keyInput" placeholder="AIza..." autocomplete="off" spellcheck="false">
-    <div class="err" id="keyErr">المفتاح غير صالح أو لم يتم تفعيل Maps JavaScript API.</div>
-    <button class="big" id="keyGo">ابدأ</button>
-    <button class="ghost" id="keyHelp">كيف أحصل على المفتاح؟</button>
-    <div id="helpBox" style="display:none;font-size:13px;color:var(--mute);line-height:1.9;margin-top:6px">
-      1) ادخل إلى console.cloud.google.com وأنشئ مشروعاً.<br>
-      2) فعّل <b>Maps JavaScript API</b>.<br>
-      3) من Credentials أنشئ API key.<br>
-      4) إن قيّدته بـ HTTP referrers فأضف: https://localhost/*
-    </div>
-  </div>
-</div>
-
 <!-- Save -->
 <div class="ov" id="saveOv">
   <div class="card">
     <h2>حفظ القياس</h2>
     <p>أعطِ الأرض اسماً لتجدها لاحقاً.</p>
-    <input class="field ar" id="saveName" placeholder="مثال: أرض الجنوب">
+    <input class="field" id="saveName" placeholder="مثال: أرض الجنوب">
     <button class="big" id="saveGo">حفظ</button>
     <button class="ghost" data-close="saveOv">إلغاء</button>
   </div>
@@ -156,6 +138,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 
 <div class="toast" id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const UNITS=[
   {id:'dunam',name:'دونم',f:1000},
@@ -169,44 +152,42 @@ const UNITS=[
 ];
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let unitId=store.get('lm_unit','dunam'), map, poly, path, geocoder, meDot, meAcc, watchId, lastFix=null, mapTypes=['hybrid','roadmap','terrain'], mtIdx=0, currentArea=0;
+let unitId=store.get('lm_unit','dunam'), pts=[], markers=[], currentArea=0, meDot=null, meAcc=null, watchId=null;
 
 function toast(t,ms=2600){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),ms)}
 function fmt(v){const d=v>=1000?0:v>=10?2:v>=1?3:4;return v.toLocaleString('en-US',{maximumFractionDigits:d})}
 function fmtLen(m){return m>=1000?fmt(m/1000)+' كم':fmt(m)+' م'}
 
-/* ---- key / loader ---- */
-function loadMaps(key){
-  if(window.google&&google.maps){initMap();return}
-  window.gm_authFailure=()=>{$('keyOv').classList.add('open');$('keyErr').style.display='block'};
-  const s=document.createElement('script');
-  s.src=`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=geometry&language=ar&callback=initMap&loading=async`;
-  s.async=true;s.onerror=()=>{$('keyOv').classList.add('open');$('keyErr').style.display='block'};
-  document.head.appendChild(s);
+/* ---- map (Leaflet + free tiles, no API key) ---- */
+const map=L.map('map',{zoomControl:false,attributionControl:false,maxZoom:20,tap:true}).setView([31.5,38],5);
+L.control.attribution({position:'topleft',prefix:false}).addTo(map);
+const layers=[
+  {name:'قمر صناعي',layer:L.layerGroup([
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}),
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:18})
+  ])},
+  {name:'خريطة عادية',layer:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'})},
+  {name:'تضاريس',layer:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:17,attribution:'© OpenTopoMap, © OpenStreetMap'})}
+];
+let mtIdx=0; layers[0].layer.addTo(map);
+$('btnType').onclick=()=>{map.removeLayer(layers[mtIdx].layer);mtIdx=(mtIdx+1)%layers.length;layers[mtIdx].layer.addTo(map);toast(layers[mtIdx].name)};
+
+const poly=L.polygon([],{color:'#2ecc71',weight:3,fillColor:'#2ecc71',fillOpacity:.28,interactive:false}).addTo(map);
+const vtxIcon=L.divIcon({className:'vtx',html:'<i></i>',iconSize:[30,30],iconAnchor:[15,15]});
+
+/* spherical polygon area (m²) */
+function geoArea(p){
+  const R=6378137,d=Math.PI/180;let a=0;const n=p.length;
+  for(let i=0;i<n;i++){const p1=p[i],p2=p[(i+1)%n];a+=((p2.lng-p1.lng)*d)*(2+Math.sin(p1.lat*d)+Math.sin(p2.lat*d))}
+  return Math.abs(a*R*R/2);
 }
-$('keyGo').onclick=()=>{const k=$('keyInput').value.trim();if(!k)return;store.set('lm_key',k);$('keyErr').style.display='none';$('keyOv').classList.remove('open');if(window.google&&google.maps){toast('أعد تحميل الصفحة لتطبيق المفتاح الجديد')}else loadMaps(k)};
-$('keyHelp').onclick=()=>{const b=$('helpBox');b.style.display=b.style.display==='none'?'block':'none'};
-$('btnKey').onclick=()=>{$('keyInput').value=store.get('lm_key','');$('keyOv').classList.add('open')};
-const savedKey=store.get('lm_key','')||new URLSearchParams(location.search).get('key');
-if(savedKey){$('keyOv').classList.remove('open');loadMaps(savedKey)}
 
-/* ---- map ---- */
-window.initMap=function(){
-  map=new google.maps.Map($('map'),{center:{lat:31.5,lng:38},zoom:5,mapTypeId:'hybrid',disableDefaultUI:true,gestureHandling:'greedy',clickableIcons:false,tilt:0});
-  geocoder=new google.maps.Geocoder();
-  poly=new google.maps.Polygon({map,paths:[],editable:true,clickable:false,strokeColor:'#2ecc71',strokeWeight:3,fillColor:'#2ecc71',fillOpacity:.28});
-  path=poly.getPath();
-  ['insert_at','set_at','remove_at'].forEach(ev=>google.maps.event.addListener(path,ev,update));
-  map.addListener('click',e=>{path.push(e.latLng)});
-  update();
-  locate(true);
-};
-
-function update(){
-  const n=path?path.getLength():0;
-  let area=0,per=0;
-  if(n>=3)area=google.maps.geometry.spherical.computeArea(path);
-  if(n>=2){const arr=path.getArray().slice();if(n>=3)arr.push(arr[0]);per=google.maps.geometry.spherical.computeLength(arr)}
+function refresh(){
+  poly.setLatLngs(pts);
+  const n=pts.length;let area=0,per=0;
+  if(n>=3)area=geoArea(pts);
+  for(let i=0;i<n-1;i++)per+=pts[i].distanceTo(pts[i+1]);
+  if(n>=3)per+=pts[n-1].distanceTo(pts[0]);
   currentArea=area;
   const u=UNITS.find(x=>x.id===unitId);
   $('val').textContent=fmt(area/u.f);
@@ -216,53 +197,61 @@ function update(){
   $('all').innerHTML=UNITS.map(x=>`<div class="row"><span>${x.name}</span><span>${fmt(area/x.f)}</span></div>`).join('');
   $('hint').textContent=n<3?(n===0?'اضغط على الخريطة لتحديد حدود الأرض، أو امشِ على الحدود وأضف موقعك عند كل زاوية.':'أضف '+(3-n)+' نقطة أخرى على الأقل لحساب المساحة.'):'اسحب أي نقطة لتعديل الحدود.';
 }
-function renderChips(){
-  $('chips').innerHTML=UNITS.map(u=>`<button class="chip ${u.id===unitId?'on':''}" data-u="${u.id}">${u.name}</button>`).join('');
+function mkMarker(ll){
+  const m=L.marker(ll,{draggable:true,icon:vtxIcon,zIndexOffset:500}).addTo(map);
+  m.on('drag',()=>{const i=markers.indexOf(m);if(i>=0){pts[i]=m.getLatLng();refresh()}});
+  return m;
 }
-$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;unitId=b.dataset.u;store.set('lm_unit',unitId);renderChips();update()};
+function addPt(ll){ll=L.latLng(ll);pts.push(ll);markers.push(mkMarker(ll));refresh()}
+function popPt(){if(!pts.length)return;pts.pop();markers.pop().remove();refresh()}
+function setPts(arr){markers.forEach(m=>m.remove());pts=arr.map(c=>L.latLng(c.lat,c.lng));markers=pts.map(mkMarker);refresh()}
+map.on('click',e=>addPt(e.latlng));
+
+/* ---- units ---- */
+function renderChips(){$('chips').innerHTML=UNITS.map(u=>`<button class="chip ${u.id===unitId?'on':''}" data-u="${u.id}">${u.name}</button>`).join('')}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;unitId=b.dataset.u;store.set('lm_unit',unitId);renderChips();refresh()};
 $('grab').onclick=()=>$('all').classList.toggle('open');
-renderChips();
+renderChips();refresh();
 
 /* ---- GPS ---- */
-function showMe(pos){
-  lastFix=pos;
-  const ll={lat:pos.coords.latitude,lng:pos.coords.longitude};
+function showMe(p){
+  const ll=L.latLng(p.coords.latitude,p.coords.longitude);
   if(!meDot){
-    meDot=new google.maps.Marker({map,position:ll,clickable:false,zIndex:9,icon:{path:google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#1a73e8',fillOpacity:1,strokeColor:'#fff',strokeWeight:3}});
-    meAcc=new google.maps.Circle({map,center:ll,radius:pos.coords.accuracy,strokeWeight:0,fillColor:'#1a73e8',fillOpacity:.14,clickable:false});
-  }else{meDot.setPosition(ll);meAcc.setCenter(ll);meAcc.setRadius(pos.coords.accuracy)}
+    meAcc=L.circle(ll,{radius:p.coords.accuracy,stroke:false,fillColor:'#1a73e8',fillOpacity:.14,interactive:false}).addTo(map);
+    meDot=L.circleMarker(ll,{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(map);
+  }else{meDot.setLatLng(ll);meAcc.setLatLng(ll);meAcc.setRadius(p.coords.accuracy)}
 }
 function gpsError(err){toast(err.code===1?'يرجى السماح للتطبيق بالوصول إلى الموقع':'تعذّر تحديد الموقع، تأكد من تشغيل GPS')}
 function locate(silent){
-  if(!map)return;
   if(!navigator.geolocation){if(!silent)toast('الجهاز لا يدعم GPS');return}
   navigator.geolocation.getCurrentPosition(p=>{
-    showMe(p);map.panTo({lat:p.coords.latitude,lng:p.coords.longitude});if(map.getZoom()<18)map.setZoom(18);
+    showMe(p);map.setView([p.coords.latitude,p.coords.longitude],Math.max(map.getZoom(),18));
     if(watchId==null)watchId=navigator.geolocation.watchPosition(showMe,()=>{},{enableHighAccuracy:true,maximumAge:2000});
   },e=>{if(!silent)gpsError(e)},{enableHighAccuracy:true,timeout:15000});
 }
 $('btnLocate').onclick=()=>locate(false);
 $('btnGpsPoint').onclick=()=>{
-  if(!map)return toast('أدخل مفتاح الخرائط أولاً');
   if(!navigator.geolocation)return toast('الجهاز لا يدعم GPS');
   toast('جارِ تحديد موقعك بدقة…',1500);
   navigator.geolocation.getCurrentPosition(p=>{
-    showMe(p);
-    path.push(new google.maps.LatLng(p.coords.latitude,p.coords.longitude));
-    map.panTo({lat:p.coords.latitude,lng:p.coords.longitude});
+    showMe(p);addPt([p.coords.latitude,p.coords.longitude]);
+    map.panTo([p.coords.latitude,p.coords.longitude]);
     toast('تمت إضافة النقطة · الدقة ±'+Math.round(p.coords.accuracy)+' م');
   },gpsError,{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 };
+locate(true);
 
 /* ---- actions ---- */
-$('btnUndo').onclick=()=>{if(path&&path.getLength())path.pop()};
-$('btnClear').onclick=()=>{if(path&&path.getLength()&&confirm('مسح كل النقاط؟'))path.clear()};
-$('btnType').onclick=()=>{if(!map)return;mtIdx=(mtIdx+1)%mapTypes.length;map.setMapTypeId(mapTypes[mtIdx]);toast(['قمر صناعي','خريطة عادية','تضاريس'][mtIdx])};
-$('searchForm').onsubmit=e=>{
-  e.preventDefault();const q=$('q').value.trim();if(!q||!geocoder)return;
-  geocoder.geocode({address:q},(r,s)=>{
-    if(s==='OK'&&r[0]){const g=r[0].geometry;g.viewport?map.fitBounds(g.viewport):map.setCenter(g.location);$('q').blur()}else toast('لم يتم العثور على المكان');
-  });
+$('btnUndo').onclick=popPt;
+$('btnClear').onclick=()=>{if(pts.length&&confirm('مسح كل النقاط؟'))setPts([])};
+$('searchForm').onsubmit=async e=>{
+  e.preventDefault();const q=$('q').value.trim();if(!q)return;
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ar&q='+encodeURIComponent(q));
+    const j=await r.json();
+    if(j[0]){const b=j[0].boundingbox.map(Number);map.fitBounds([[b[0],b[2]],[b[1],b[3]]]);$('q').blur()}
+    else toast('لم يتم العثور على المكان');
+  }catch(err){toast('تعذّر البحث، تحقق من الإنترنت')}
 };
 
 /* ---- saved ---- */
@@ -270,13 +259,13 @@ function openOv(id){$(id).classList.add('open')}
 function closeOv(id){$(id).classList.remove('open')}
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeOv(b.dataset.close));
 $('btnSave').onclick=()=>{
-  if(!path||path.getLength()<3)return toast('حدد 3 نقاط على الأقل أولاً');
+  if(pts.length<3)return toast('حدد 3 نقاط على الأقل أولاً');
   $('saveName').value='';openOv('saveOv');setTimeout(()=>$('saveName').focus(),100);
 };
 $('saveGo').onclick=()=>{
   const name=$('saveName').value.trim()||'أرض بدون اسم';
   const list=store.get('lm_saved',[]);
-  list.unshift({id:Date.now(),name,area:currentArea,date:new Date().toLocaleDateString('ar'),coords:path.getArray().map(p=>({lat:p.lat(),lng:p.lng()}))});
+  list.unshift({id:Date.now(),name,area:currentArea,date:new Date().toLocaleDateString('ar'),coords:pts.map(p=>({lat:p.lat,lng:p.lng}))});
   store.set('lm_saved',list);closeOv('saveOv');toast('تم الحفظ');
 };
 function renderList(){
@@ -291,11 +280,10 @@ $('list').onclick=e=>{
   const o=e.target.closest('[data-open]'),d=e.target.closest('[data-del]');
   let list=store.get('lm_saved',[]);
   if(d){list=list.filter(i=>i.id!=d.dataset.del);store.set('lm_saved',list);renderList()}
-  if(o&&map){
+  if(o){
     const it=list.find(i=>i.id==o.dataset.open);if(!it)return;
-    path.clear();const b=new google.maps.LatLngBounds();
-    it.coords.forEach(c=>{path.push(new google.maps.LatLng(c.lat,c.lng));b.extend(c)});
-    map.fitBounds(b,60);closeOv('listOv');
+    setPts(it.coords);
+    map.fitBounds(L.latLngBounds(it.coords.map(c=>[c.lat,c.lng])),{padding:[60,60]});closeOv('listOv');
   }
 };
 </script>
