@@ -136,6 +136,9 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .stp i.y{background:var(--g2)} .stp i.n{background:var(--bad)} .stp i.w{background:var(--warn)}
 .stp small{display:block;color:var(--mute);font-size:12px;margin-top:2px;line-height:1.6}
 select.field{appearance:auto;background:#fff}
+.urow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:13px 14px;border-radius:13px;margin-bottom:6px;background:var(--soft);color:var(--ink);font:700 15px var(--f);text-align:right}
+.urow b{font:800 14px var(--f);color:var(--g1);direction:ltr}
+.urow.on{background:var(--g2);color:#fff}.urow.on b{color:#fff}
 .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(env(safe-area-inset-bottom) + 420px);background:rgba(15,40,28,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:.25s;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
@@ -209,6 +212,16 @@ select.field{appearance:auto;background:#fff}
     <h2>القياسات المحفوظة</h2>
     <div id="list"></div>
     <button class="ghost" data-close="listOv">إغلاق</button>
+  </div>
+</div>
+
+<!-- Units / mode -->
+<div class="ov" id="unitOv">
+  <div class="card">
+    <h2>طريقة القياس</h2>
+    <div class="modeRow" style="margin:6px 0 10px"><div class="seg m" id="modeSeg2"><button data-m="area">مساحة</button><button data-m="dist">مسافة</button></div></div>
+    <div id="unitList"></div>
+    <button class="ghost" data-close="unitOv">إغلاق</button>
   </div>
 </div>
 
@@ -493,8 +506,21 @@ $('modeSeg').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m==
   mode=b.dataset.m;store.set('lm_mode',mode);closed=false;renderModeSeg();renderChips();setRecUI()};
 function setMini(v){$('sheet').classList.toggle('mini',v);store.set('lm_mini',v);setTimeout(drawPath,60)}
 $('grab').onclick=()=>setMini(!$('sheet').classList.contains('mini'));
-$('unitName').onclick=()=>{const l=chipList(),cur=mode==='area'?unitId:distId,i=l.findIndex(x=>x.id===cur),n=l[(i+1)%l.length].id;
-  if(mode==='area'){unitId=n;store.set('lm_unit',n)}else{distId=n;store.set('lm_du',n)}renderChips();refresh()};
+function renderUnitMenu(){
+  const cur=mode==='area'?unitId:distId,val=mode==='area'?currentArea:currentLen;
+  $('unitList').innerHTML=chipList().map(u=>{
+    const real=u.id==='auto'?(mode==='area'?pickArea(val):pickDist(val)):u;
+    const prev=fmt(val/real.f)+(u.id==='auto'?' '+real.name:'');
+    return `<button class="urow ${u.id===cur?'on':''}" data-u="${u.id}"><span>${u.name}</span><b>${prev}</b></button>`}).join('');
+  document.querySelectorAll('#modeSeg2 button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+}
+$('unitName').onclick=()=>{renderUnitMenu();openOv('unitOv')};
+$('unitList').onclick=e=>{const b=e.target.closest('.urow');if(!b)return;
+  if(mode==='area'){unitId=b.dataset.u;store.set('lm_unit',unitId)}else{distId=b.dataset.u;store.set('lm_du',distId)}
+  renderChips();refresh();closeOv('unitOv')};
+$('modeSeg2').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===mode)return;
+  mode=b.dataset.m;store.set('lm_mode',mode);closed=false;renderModeSeg();renderChips();setRecUI();renderUnitMenu()};
+
 
 /* ---------- auto settings ---------- */
 function renderSeg(){document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',+b.dataset.i===interval))}
